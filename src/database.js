@@ -147,6 +147,7 @@ async function init() {
       account_id INTEGER NOT NULL,
       phone_number TEXT NOT NULL,
       name TEXT,
+      custom_message TEXT,
       status TEXT DEFAULT 'pending',
       scheduled_at DATETIME,
       sent_at DATETIME,
@@ -195,6 +196,15 @@ async function init() {
       );
     }
   }
+
+  // Ensure outreach_leads has custom_message column on existing SQLite databases
+  try {
+    const tableInfo = await all(`PRAGMA table_info(outreach_leads)`);
+    const hasCustomMsg = tableInfo && tableInfo.some(col => col.name === 'custom_message');
+    if (!hasCustomMsg) {
+      await run(`ALTER TABLE outreach_leads ADD COLUMN custom_message TEXT`);
+    }
+  } catch (err) {}
 }
 
 async function updateAccount(accountId, updates) {
@@ -518,11 +528,11 @@ async function addOutreachLeads(accountId, leadsList) {
       db.run('BEGIN TRANSACTION');
 
       const stmt = db.prepare(
-        `INSERT INTO outreach_leads (account_id, phone_number, name, status) VALUES (?, ?, ?, 'pending')`
+        `INSERT INTO outreach_leads (account_id, phone_number, name, custom_message, status) VALUES (?, ?, ?, ?, 'pending')`
       );
 
       for (const lead of leadsList) {
-        stmt.run([accountId, lead.phone, lead.name || null]);
+        stmt.run([accountId, lead.phone, lead.name || null, lead.customMessage || lead.custom_message || null]);
       }
 
       stmt.finalize();

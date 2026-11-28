@@ -17,7 +17,8 @@ function parseDailyLeadList(rawInput) {
       .map((item) => {
         const phone = cleanPhoneNumber(item.phone || item.phoneNumber || item[0]);
         const name = (item.name || item[1] || '').trim();
-        return phone.length >= 7 && phone.length <= 16 ? { phone, name } : null;
+        const customMessage = (item.customMessage || item.custom_message || item.message || item[2] || '').trim();
+        return phone.length >= 7 && phone.length <= 16 ? { phone, name, customMessage } : null;
       })
       .filter(Boolean);
   }
@@ -66,6 +67,11 @@ function parseDailyLeadList(rawInput) {
       name = cols[nameCol] || (phoneCol === 0 ? cols[1] : cols[0]) || '';
     }
 
+    let customMessage = '';
+    if (cols.length >= 3) {
+      customMessage = cols.slice(2).join(', ').trim();
+    }
+
     const cleanPhone = cleanPhoneNumber(rawPhone);
     if (cleanPhone.length >= 7 && cleanPhone.length <= 16) {
       if (!seen.has(cleanPhone)) {
@@ -73,6 +79,7 @@ function parseDailyLeadList(rawInput) {
         parsed.push({
           phone: cleanPhone,
           name: name.trim(),
+          customMessage: customMessage || null,
         });
       }
     }
@@ -161,7 +168,7 @@ class OutreachManager {
           this.currentSendingItem.set(accountId, nextLead);
           await database.updateOutreachLead(nextLead.id, { status: 'sending' });
 
-          const template = accState.custom_template || config.outreachMessage;
+          const template = nextLead.custom_message || accState.custom_template || config.outreachMessage;
           const personalizedText = personalizeOutreachMessage(template, nextLead);
 
           console.log(`📨 [Outreach][Business #${accountId}] Sending to ${nextLead.name ? nextLead.name + ' (' : ''}+${nextLead.phone_number}${nextLead.name ? ')' : ''}...`);

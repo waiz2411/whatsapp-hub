@@ -125,6 +125,28 @@ invalid-phone, Bob
   assert.strictEqual(status.summary.pending, 0);
   console.log('  ✅ Pause, Resume, and Clear Queue work as expected');
 
+  // Test 6: Custom Message Parsing and Database Queue Persistence
+  console.log('Test 6: Custom Message Support in Daily Outreach');
+  await database.clearPendingOutreachLeads(3);
+  const leadsArray = [
+    { phone: '+92 300 9876543', name: 'Zeeshan', customMessage: 'Special custom offer for Zeeshan' },
+    { phone: '14155550199', name: 'Diana', custom_message: 'Exclusive custom invite for Diana' },
+    { phone: '447911123456', name: 'Arthur' }, // no custom message
+  ];
+  const parsedArray = parseDailyLeadList(leadsArray);
+  assert.strictEqual(parsedArray.length, 3, 'Should parse 3 leads from array');
+  assert.strictEqual(parsedArray[0].customMessage, 'Special custom offer for Zeeshan');
+  assert.strictEqual(parsedArray[1].customMessage, 'Exclusive custom invite for Diana');
+  assert.strictEqual(parsedArray[2].customMessage, '');
+
+  await database.addOutreachLeads(3, parsedArray);
+  const nextLeadWithCustom = await database.getNextPendingOutreachLead(3);
+  assert.strictEqual(nextLeadWithCustom.phone_number, '923009876543');
+  assert.strictEqual(nextLeadWithCustom.custom_message, 'Special custom offer for Zeeshan');
+
+  await database.clearPendingOutreachLeads(3);
+  console.log('  ✅ Custom messages per lead are parsed, persisted, and retrieved correctly');
+
   console.log('\n🎉 ALL DEDICATED OUTREACH TESTS PASSED!\n');
   process.exit(0);
 }

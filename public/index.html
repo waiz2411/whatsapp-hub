@@ -412,6 +412,194 @@
     </div>
   </div>
 
+  <!-- Dedicated Add Daily Leads Modal (Separate Columns & Live Preview) -->
+  <div id="addLeadsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full p-5 sm:p-6 space-y-4 shadow-2xl flex flex-col max-h-[92vh]">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center space-x-3">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 text-lg font-bold">
+            📥
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              Add Daily Leads
+              <span id="modalTargetAccountBadge" class="text-xs px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-medium">Business #1</span>
+            </h3>
+            <p class="text-xs text-slate-400">
+              Paste phone numbers, names, and optional custom messages in separate columns with live preview.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5 text-xs text-slate-300">
+            <span class="text-slate-400">Target Station:</span>
+            <select id="modalTargetAccountSelect" onchange="onModalTargetAccountChange()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-indigo-500 font-medium">
+              <option value="1">Business #1</option>
+              <option value="2">Business #2</option>
+              <option value="3">Business #3</option>
+              <option value="4">Business #4</option>
+            </select>
+          </div>
+          <button onclick="closeAddLeadsModal()" class="text-slate-400 hover:text-white text-2xl font-light leading-none p-1">&times;</button>
+        </div>
+      </div>
+
+      <!-- Delivery Message Mode Selection -->
+      <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
+        <div class="text-xs font-semibold text-slate-300 mb-2 flex items-center justify-between">
+          <span>⚙️ Outreach Message Delivery Strategy:</span>
+          <span class="text-[11px] text-slate-500">Choose template or individual custom messages</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Option 1: Main Template -->
+          <label id="modeCardTemplate" class="cursor-pointer border-2 border-indigo-500 bg-indigo-950/30 rounded-xl p-3 flex items-start gap-3 transition">
+            <input type="radio" name="leadDeliveryMode" value="template" checked onchange="setLeadDeliveryMode('template')" class="mt-0.5 text-indigo-600 focus:ring-0">
+            <div>
+              <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                <span>💬</span> Send Same Main Message
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">
+                Uses the main template saved at the top, substituting <code class="text-indigo-300">{name}</code> and <code class="text-indigo-300">{phone}</code> for each recipient.
+              </p>
+            </div>
+          </label>
+
+          <!-- Option 2: Custom Message Per Row -->
+          <label id="modeCardCustom" class="cursor-pointer border-2 border-slate-800 hover:border-slate-700 bg-slate-900/50 rounded-xl p-3 flex items-start gap-3 transition">
+            <input type="radio" name="leadDeliveryMode" value="custom" onchange="setLeadDeliveryMode('custom')" class="mt-0.5 text-indigo-600 focus:ring-0">
+            <div>
+              <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                <span>📝</span> Send Separate Message to Every Row
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">
+                Paste unique custom messages for all rows at once in a dedicated column alongside numbers and names.
+              </p>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Separate Column Inputs Container -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-slate-300 flex items-center gap-1.5">
+            <span>📋</span> Paste Leads in Separate Columns:
+          </span>
+          <div class="flex items-center gap-2">
+            <label class="cursor-pointer text-[11px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700 transition" title="Upload CSV with Phone, Name, [Message] columns">
+              <input type="file" id="modalCsvFileInput" accept=".csv,.txt" onchange="handleModalCsvUpload(event)" class="hidden">
+              📁 Upload CSV File
+            </label>
+            <button type="button" onclick="clearModalLeadInputs()" class="text-[11px] text-rose-400 hover:text-rose-300 transition">
+              Clear All Inputs
+            </button>
+          </div>
+        </div>
+
+        <div id="modalInputsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          
+          <!-- Column 1: Phone Numbers -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px]">
+              <label class="font-semibold text-slate-300 flex items-center gap-1">
+                <span>📞</span> 1. Phone Numbers <span class="text-rose-400">*</span>
+              </label>
+              <span id="modalPhonesCounter" class="text-indigo-400 font-mono font-medium">0 numbers</span>
+            </div>
+            <textarea id="modalPhonesInput" rows="5" oninput="onModalInputsChanged()"
+              placeholder="Paste all numbers at once (1 per line):&#10;+923001234567&#10;+14155550199&#10;447123456789"
+              class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2.5 text-xs text-slate-200 placeholder-slate-600 font-mono resize-none focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+
+          <!-- Column 2: Names -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px]">
+              <label class="font-semibold text-slate-300 flex items-center gap-1">
+                <span>👤</span> 2. Names <span class="text-slate-500">(Optional)</span>
+              </label>
+              <span id="modalNamesCounter" class="text-slate-400 font-mono font-medium">0 names</span>
+            </div>
+            <textarea id="modalNamesInput" rows="5" oninput="onModalInputsChanged()"
+              placeholder="Paste all names at once (1 per line):&#10;Ali Khan&#10;John Smith&#10;Sarah Connor"
+              class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2.5 text-xs text-slate-200 placeholder-slate-600 font-sans resize-none focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+
+          <!-- Column 3: Custom Messages (shown only in custom mode) -->
+          <div id="modalMessagesCol" class="space-y-1 hidden">
+            <div class="flex items-center justify-between text-[11px]">
+              <label class="font-semibold text-slate-300 flex items-center gap-1">
+                <span>💬</span> 3. Custom Messages <span class="text-amber-400">*</span>
+              </label>
+              <span id="modalMessagesCounter" class="text-amber-400 font-mono font-medium">0 messages</span>
+            </div>
+            <textarea id="modalMessagesInput" rows="5" oninput="onModalInputsChanged()"
+              placeholder="Paste all messages at once (1 per line):&#10;Hi Ali, here is your customized proposal...&#10;Hi John, following up on our chat...&#10;Hi Sarah, checking if you had questions..."
+              class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2.5 text-xs text-slate-200 placeholder-slate-600 font-sans resize-none focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+
+        </div>
+
+        <div id="modalRowMismatchWarning" class="hidden text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 rounded-lg flex items-center gap-2">
+          <span>⚠️</span>
+          <span id="modalRowMismatchText">Notice: The number of phones and messages differ. Extra phones will use the default template.</span>
+        </div>
+      </div>
+
+      <!-- Live Preview Table -->
+      <div class="flex-1 flex flex-col min-h-[140px] max-h-[220px] border border-slate-800 rounded-xl overflow-hidden bg-slate-950/60">
+        <div class="bg-slate-950 px-3 py-2 border-b border-slate-800 flex items-center justify-between text-xs">
+          <div class="font-bold text-slate-300 flex items-center gap-1.5">
+            <span>👁️</span> Live Preview: What Each Person Will Receive
+          </div>
+          <div id="modalPreviewCountBadge" class="text-[11px] font-semibold text-indigo-400 font-mono">
+            0 valid leads detected
+          </div>
+        </div>
+
+        <div class="overflow-y-auto flex-1">
+          <table class="w-full text-left text-xs text-slate-300">
+            <thead class="bg-slate-900/90 uppercase text-[10px] text-slate-400 border-b border-slate-800 sticky top-0">
+              <tr>
+                <th class="px-3 py-2 w-12 text-center">#</th>
+                <th class="px-3 py-2 w-36">Phone Number</th>
+                <th class="px-3 py-2 w-28">Name</th>
+                <th class="px-3 py-2">Message to be sent</th>
+              </tr>
+            </thead>
+            <tbody id="modalPreviewTableBody" class="divide-y divide-slate-800/60 font-sans">
+              <tr>
+                <td colspan="4" class="px-4 py-8 text-center text-slate-500 text-xs">
+                  Paste phone numbers in column 1 to see live recipient previews here.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+        <div class="text-[11px] text-slate-400">
+          <span>⏱️ Pacing: Messages sent with a <b class="text-amber-300">25–35 min delay</b> per number.</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button onclick="closeAddLeadsModal()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+            Cancel
+          </button>
+          <button id="modalSubmitLeadsBtn" onclick="submitModalLeads()" disabled class="px-5 py-2 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-600 disabled:cursor-not-allowed text-white shadow-lg shadow-indigo-900/30 transition flex items-center gap-1.5">
+            <span>🚀</span>
+            <span id="modalSubmitBtnText">Queue 0 Leads</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
   <script>
     let currentConfig = { accounts: [] };
     let cachedLeads = [];
@@ -792,24 +980,20 @@
                 </div>
               </div>
 
-              <!-- Daily Lead Upload & Input -->
-              <div class="space-y-2 bg-slate-950/50 border border-slate-800/60 rounded-xl p-3">
+              <!-- Daily Lead Actions -->
+              <div class="space-y-2 bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
                 <div class="flex items-center justify-between text-xs">
-                  <span class="font-bold text-slate-300 flex items-center gap-1">
+                  <span class="font-bold text-slate-300 flex items-center gap-1.5">
                     <span>📥</span> Add Daily Leads:
                   </span>
-                  <label class="cursor-pointer px-2 py-0.5 text-[11px] font-medium rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1">
+                  <label class="cursor-pointer px-2 py-0.5 text-[11px] font-medium rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1" title="Upload CSV or TXT lead file directly">
                     <input type="file" id="leadFileInput-${accId}" accept=".csv,.txt" onchange="handleLeadFileUpload(${accId}, event)" class="hidden">
-                    📁 Upload CSV / TXT
+                    📁 Quick CSV
                   </label>
                 </div>
 
-                <textarea id="leadTextInput-${accId}" rows="2" 
-                  placeholder="Or paste leads (Phone, Name)...&#10;14155550199, John Smith&#10;923001234567, Ali Khan" 
-                  class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 placeholder-slate-600 resize-none font-mono focus:outline-none focus:border-indigo-500"></textarea>
-
-                <button id="btnSubmitLeads-${accId}" onclick="submitStationLeads(${accId})" class="w-full py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center justify-center gap-1.5 shadow">
-                  + Add Daily Leads to Business #${accId}
+                <button id="btnOpenModal-${accId}" onclick="openAddLeadsModal(${accId})" class="w-full py-2 px-3 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center justify-center gap-2 shadow-lg shadow-indigo-950/50 hover:shadow-indigo-600/25 active:scale-[0.99]">
+                  <span>➕</span> Add Daily Leads Modal
                 </button>
               </div>
 
@@ -963,39 +1147,322 @@
 
     // Handle manual textarea lead submission for a station
     async function submitStationLeads(accountId) {
-      const textarea = document.getElementById(`leadTextInput-${accountId}`);
-      if (!textarea) return;
-      const text = textarea.value.trim();
-      if (!text) {
-        alert('⚠️ Please paste lead data (Phone, Name) or upload a CSV file.');
-        textarea.focus();
+      openAddLeadsModal(accountId);
+    }
+
+    // ==========================================
+    // ADD DAILY LEADS MODAL LOGIC
+    // ==========================================
+
+    let currentModalAccountId = 1;
+    let currentDeliveryMode = 'template'; // 'template' or 'custom'
+    let parsedModalLeads = [];
+
+    function openAddLeadsModal(accountId) {
+      currentModalAccountId = accountId || 1;
+      
+      // Update Target Account Dropdown & Badge
+      const sel = document.getElementById('modalTargetAccountSelect');
+      if (sel) {
+        sel.value = String(currentModalAccountId);
+      }
+      const badge = document.getElementById('modalTargetAccountBadge');
+      if (badge) {
+        badge.innerText = `Business #${currentModalAccountId}`;
+      }
+
+      document.getElementById('addLeadsModal').classList.remove('hidden');
+      onModalInputsChanged();
+    }
+
+    function closeAddLeadsModal() {
+      document.getElementById('addLeadsModal').classList.add('hidden');
+    }
+
+    function onModalTargetAccountChange() {
+      const sel = document.getElementById('modalTargetAccountSelect');
+      if (sel) {
+        currentModalAccountId = parseInt(sel.value, 10) || 1;
+        const badge = document.getElementById('modalTargetAccountBadge');
+        if (badge) badge.innerText = `Business #${currentModalAccountId}`;
+        onModalInputsChanged();
+      }
+    }
+
+    function setLeadDeliveryMode(mode) {
+      currentDeliveryMode = mode;
+      const cardTemplate = document.getElementById('modeCardTemplate');
+      const cardCustom = document.getElementById('modeCardCustom');
+      const messagesCol = document.getElementById('modalMessagesCol');
+      const inputsGrid = document.getElementById('modalInputsGrid');
+
+      if (mode === 'custom') {
+        if (cardCustom) {
+          cardCustom.className = 'cursor-pointer border-2 border-indigo-500 bg-indigo-950/30 rounded-xl p-3 flex items-start gap-3 transition';
+        }
+        if (cardTemplate) {
+          cardTemplate.className = 'cursor-pointer border-2 border-slate-800 hover:border-slate-700 bg-slate-900/50 rounded-xl p-3 flex items-start gap-3 transition';
+        }
+        if (messagesCol) messagesCol.classList.remove('hidden');
+        if (inputsGrid) {
+          inputsGrid.classList.remove('md:grid-cols-2');
+          inputsGrid.classList.add('md:grid-cols-3');
+        }
+      } else {
+        if (cardTemplate) {
+          cardTemplate.className = 'cursor-pointer border-2 border-indigo-500 bg-indigo-950/30 rounded-xl p-3 flex items-start gap-3 transition';
+        }
+        if (cardCustom) {
+          cardCustom.className = 'cursor-pointer border-2 border-slate-800 hover:border-slate-700 bg-slate-900/50 rounded-xl p-3 flex items-start gap-3 transition';
+        }
+        if (messagesCol) messagesCol.classList.add('hidden');
+        if (inputsGrid) {
+          inputsGrid.classList.remove('md:grid-cols-3');
+          inputsGrid.classList.add('md:grid-cols-2');
+        }
+      }
+
+      onModalInputsChanged();
+    }
+
+    function getPersonalizedMessage(template, lead) {
+      if (!template) return '';
+      const nameVal = (lead && lead.name && lead.name.trim().length > 0) ? lead.name.trim() : 'there';
+      const phoneVal = (lead && lead.phone) ? lead.phone : '';
+      return template
+        .replace(/\{\{\s*name\s*\}\}/gi, nameVal)
+        .replace(/\{\s*name\s*\}/gi, nameVal)
+        .replace(/\{\{\s*phone\s*\}\}/gi, phoneVal)
+        .replace(/\{\s*phone\s*\}/gi, phoneVal)
+        .replace(/\{\{\s*number\s*\}\}/gi, phoneVal)
+        .replace(/\{\s*number\s*\}/gi, phoneVal);
+    }
+
+    function onModalInputsChanged() {
+      const phonesInput = document.getElementById('modalPhonesInput');
+      const namesInput = document.getElementById('modalNamesInput');
+      const messagesInput = document.getElementById('modalMessagesInput');
+      const globalTemplateInput = document.getElementById('outreachGlobalTemplateInput');
+
+      const rawPhones = phonesInput ? phonesInput.value : '';
+      const rawNames = namesInput ? namesInput.value : '';
+      const rawMessages = messagesInput ? messagesInput.value : '';
+      const globalTemplate = (globalTemplateInput && globalTemplateInput.value.trim()) 
+        ? globalTemplateInput.value.trim() 
+        : (currentOutreachData?.globalTemplate || 'Hello {name}!');
+
+      const phoneLines = rawPhones.split(/\r?\n/);
+      const nameLines = rawNames.split(/\r?\n/);
+      const messageLines = rawMessages.split(/\r?\n/);
+
+      // Count non-empty lines for counters
+      const activePhonesCount = phoneLines.filter(l => cleanDigits(l).length >= 7).length;
+      const activeNamesCount = nameLines.filter(l => l.trim().length > 0).length;
+      const activeMessagesCount = messageLines.filter(l => l.trim().length > 0).length;
+
+      const pCounter = document.getElementById('modalPhonesCounter');
+      if (pCounter) pCounter.innerText = `${activePhonesCount} number${activePhonesCount === 1 ? '' : 's'}`;
+      const nCounter = document.getElementById('modalNamesCounter');
+      if (nCounter) nCounter.innerText = `${activeNamesCount} name${activeNamesCount === 1 ? '' : 's'}`;
+      const mCounter = document.getElementById('modalMessagesCounter');
+      if (mCounter) mCounter.innerText = `${activeMessagesCount} message${activeMessagesCount === 1 ? '' : 's'}`;
+
+      // Check mismatch warning in custom message mode
+      const warningEl = document.getElementById('modalRowMismatchWarning');
+      const warningTextEl = document.getElementById('modalRowMismatchText');
+      if (currentDeliveryMode === 'custom' && activePhonesCount > 0 && activeMessagesCount > 0 && activePhonesCount !== activeMessagesCount) {
+        if (warningEl && warningTextEl) {
+          warningTextEl.innerText = `Row count mismatch: You pasted ${activePhonesCount} phone numbers and ${activeMessagesCount} custom messages. Rows without custom messages will automatically fallback to the main template.`;
+          warningEl.classList.remove('hidden');
+        }
+      } else if (warningEl) {
+        warningEl.classList.add('hidden');
+      }
+
+      // Pair rows by line index
+      parsedModalLeads = [];
+      const totalRows = Math.max(phoneLines.length, nameLines.length, currentDeliveryMode === 'custom' ? messageLines.length : 0);
+
+      for (let i = 0; i < totalRows; i++) {
+        const rawPhone = phoneLines[i] || '';
+        const cleanPhone = cleanDigits(rawPhone);
+        if (cleanPhone.length >= 7 && cleanPhone.length <= 16) {
+          const name = (nameLines[i] || '').trim();
+          let customMessage = null;
+          let finalPreviewMessage = '';
+
+          if (currentDeliveryMode === 'custom') {
+            const rawMsg = (messageLines[i] || '').trim();
+            if (rawMsg) {
+              customMessage = rawMsg;
+              finalPreviewMessage = rawMsg;
+            } else {
+              // fallback to main template if no custom message provided for this line
+              finalPreviewMessage = getPersonalizedMessage(globalTemplate, { name, phone: cleanPhone });
+            }
+          } else {
+            finalPreviewMessage = getPersonalizedMessage(globalTemplate, { name, phone: cleanPhone });
+          }
+
+          parsedModalLeads.push({
+            phone: cleanPhone,
+            name: name,
+            customMessage: customMessage,
+            previewMessage: finalPreviewMessage,
+          });
+        }
+      }
+
+      // Update Preview Table & Submit Button
+      const tbody = document.getElementById('modalPreviewTableBody');
+      const submitBtn = document.getElementById('modalSubmitLeadsBtn');
+      const submitText = document.getElementById('modalSubmitBtnText');
+      const countBadge = document.getElementById('modalPreviewCountBadge');
+
+      if (!tbody) return;
+
+      if (parsedModalLeads.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="px-4 py-8 text-center text-slate-500 text-xs">
+              Paste phone numbers in column 1 to see live recipient previews here.
+            </td>
+          </tr>
+        `;
+        if (submitBtn) submitBtn.disabled = true;
+        if (submitText) submitText.innerText = `Queue 0 Leads`;
+        if (countBadge) countBadge.innerText = `0 valid leads detected`;
+      } else {
+        if (submitBtn) submitBtn.disabled = false;
+        if (submitText) submitText.innerText = `Queue ${parsedModalLeads.length} Leads to Business #${currentModalAccountId}`;
+        if (countBadge) countBadge.innerText = `${parsedModalLeads.length} valid lead${parsedModalLeads.length === 1 ? '' : 's'} ready`;
+
+        tbody.innerHTML = parsedModalLeads.map((item, idx) => {
+          return `
+            <tr class="hover:bg-slate-900/60 transition">
+              <td class="px-3 py-2 text-center font-mono text-slate-500 text-[11px]">${idx + 1}</td>
+              <td class="px-3 py-2 font-mono text-white font-semibold text-xs whitespace-nowrap">+${item.phone}</td>
+              <td class="px-3 py-2 text-slate-300 text-xs">${item.name ? escapeHtml(item.name) : '<span class="text-slate-600 italic">None</span>'}</td>
+              <td class="px-3 py-2 text-xs text-slate-200">
+                <div class="rounded-lg p-2 font-sans whitespace-pre-wrap ${item.customMessage ? 'border border-amber-500/30 bg-amber-950/20 text-amber-100' : 'bg-slate-900 border border-slate-800 text-slate-200'}">
+                  ${escapeHtml(item.previewMessage)}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function clearModalLeadInputs() {
+      const phonesInput = document.getElementById('modalPhonesInput');
+      const namesInput = document.getElementById('modalNamesInput');
+      const messagesInput = document.getElementById('modalMessagesInput');
+      if (phonesInput) phonesInput.value = '';
+      if (namesInput) namesInput.value = '';
+      if (messagesInput) messagesInput.value = '';
+      onModalInputsChanged();
+    }
+
+    // Handle CSV upload inside modal
+    function handleModalCsvUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = e.target.result;
+        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length === 0) return;
+
+        const phones = [];
+        const names = [];
+        const messages = [];
+
+        // Check if line 0 is a header row
+        const firstLineCols = lines[0].split(/[\t,]/).map(c => c.trim().toLowerCase());
+        const hasHeader = firstLineCols.some(c => c.includes('phone') || c.includes('number') || c.includes('name') || c.includes('msg') || c.includes('message'));
+        const startIdx = hasHeader ? 1 : 0;
+
+        for (let i = startIdx; i < lines.length; i++) {
+          const row = lines[i].split(/[\t,]/);
+          const rawPhone = row[0] || '';
+          const rawName = row[1] || '';
+          const rawMsg = row.slice(2).join(', ').trim();
+
+          const cleanP = cleanDigits(rawPhone);
+          if (cleanP.length >= 7) {
+            phones.push('+' + cleanP);
+            names.push(rawName.trim());
+            if (rawMsg) messages.push(rawMsg);
+          }
+        }
+
+        document.getElementById('modalPhonesInput').value = phones.join('\n');
+        document.getElementById('modalNamesInput').value = names.join('\n');
+        if (messages.length > 0) {
+          document.getElementById('modalMessagesInput').value = messages.join('\n');
+          setLeadDeliveryMode('custom');
+          const customRadio = document.querySelector('input[name="leadDeliveryMode"][value="custom"]');
+          if (customRadio) customRadio.checked = true;
+        } else {
+          setLeadDeliveryMode('template');
+          const templateRadio = document.querySelector('input[name="leadDeliveryMode"][value="template"]');
+          if (templateRadio) templateRadio.checked = true;
+        }
+
+        onModalInputsChanged();
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // Submit Leads from Modal
+    async function submitModalLeads() {
+      if (!parsedModalLeads || parsedModalLeads.length === 0) {
+        alert('⚠️ No valid phone numbers found to add.');
         return;
       }
 
-      await sendLeadsToBackend(accountId, text);
-    }
-
-    // Send leads payload to backend API
-    async function sendLeadsToBackend(accountId, rawLeads) {
-      const btn = document.getElementById(`btnSubmitLeads-${accountId}`);
-      const textarea = document.getElementById(`leadTextInput-${accountId}`);
+      const submitBtn = document.getElementById('modalSubmitLeadsBtn');
+      const submitTextEl = document.getElementById('modalSubmitBtnText');
+      const originalText = submitTextEl ? submitTextEl.innerText : 'Queue Leads';
 
       try {
-        if (btn) {
-          btn.disabled = true;
-          btn.innerHTML = `<span>⏳ Adding leads...</span>`;
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          if (submitTextEl) submitTextEl.innerText = `⏳ Adding ${parsedModalLeads.length} leads...`;
         }
 
-        const res = await fetch(`/api/outreach/accounts/${accountId}/leads`, {
+        const payload = {
+          leads: parsedModalLeads.map(l => ({
+            phone: l.phone,
+            name: l.name,
+            customMessage: l.customMessage || null,
+          }))
+        };
+
+        const res = await fetch(`/api/outreach/accounts/${currentModalAccountId}/leads`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ rawLeads })
+          body: JSON.stringify(payload),
         });
+
         const data = await res.json();
         if (res.ok && data.success) {
-          const count = data.addedCount || data.count || 0;
-          alert(`✅ Successfully added ${count} lead(s) to Business #${accountId}'s queue!`);
-          if (textarea) textarea.value = '';
+          const count = data.addedCount || data.count || parsedModalLeads.length;
+          alert(`✅ Successfully added ${count} lead(s) to Business #${currentModalAccountId}'s outreach queue!`);
+          clearModalLeadInputs();
+          closeAddLeadsModal();
           await fetchOutreachStatus();
         } else {
           alert('⚠️ ' + (data.error || 'Failed to add leads.'));
@@ -1003,10 +1470,35 @@
       } catch (err) {
         alert('Error adding leads: ' + err.message);
       } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = `+ Add Daily Leads to Business #${accountId}`;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          if (submitTextEl) submitTextEl.innerText = originalText;
         }
+      }
+    }
+
+    // Send leads payload to backend API (for file upload or fallback)
+    async function sendLeadsToBackend(accountId, leadsPayload) {
+      try {
+        const body = Array.isArray(leadsPayload) 
+          ? JSON.stringify({ leads: leadsPayload }) 
+          : JSON.stringify({ rawLeads: leadsPayload });
+
+        const res = await fetch(`/api/outreach/accounts/${accountId}/leads`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          const count = data.addedCount || data.count || 0;
+          alert(`✅ Successfully added ${count} lead(s) to Business #${accountId}'s queue!`);
+          await fetchOutreachStatus();
+        } else {
+          alert('⚠️ ' + (data.error || 'Failed to add leads.'));
+        }
+      } catch (err) {
+        alert('Error adding leads: ' + err.message);
       }
     }
 
@@ -1170,7 +1662,10 @@
             <tr class="hover:bg-slate-800/40">
               <td class="px-4 py-2.5 font-mono text-slate-500">${idx + 1}</td>
               <td class="px-4 py-2.5">${waLink}</td>
-              <td class="px-4 py-2.5 text-slate-300">${l.name || '<span class="text-slate-500">—</span>'}</td>
+              <td class="px-4 py-2.5 text-slate-300">
+                <div>${l.name || '<span class="text-slate-500">—</span>'}</div>
+                ${l.custom_message ? `<div class="text-[10px] text-amber-300/90 truncate max-w-xs mt-0.5" title="${(l.custom_message || '').replace(/"/g, '&quot;')}">💬 Custom: ${escapeHtml(l.custom_message)}</div>` : ''}
+              </td>
               <td class="px-4 py-2.5">${badge}</td>
               <td class="px-4 py-2.5 text-slate-400 font-mono text-[11px]">${timeStr}</td>
               <td class="px-4 py-2.5 text-slate-400 text-[11px] max-w-xs truncate">${l.error ? `<span class="text-rose-400">${l.error}</span>` : '—'}</td>

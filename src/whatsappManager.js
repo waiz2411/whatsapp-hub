@@ -21,7 +21,6 @@ class WhatsAppManager {
     this.notifier = new Notifier(this);
     this.contactBook = new Map(); // `${accountId}_${phone}` -> name
     this.lidToPhone = new Map(); // `${accountId}_${lid}` -> phone
-    this.connectionWatchdogs = new Map(); // accountId -> timer
 
     // Initialize state objects
     for (let i = 1; i <= config.accountsCount; i++) {
@@ -65,11 +64,6 @@ class WhatsAppManager {
       this.sockets.delete(accountId);
     }
 
-    if (this.connectionWatchdogs.has(accountId)) {
-      clearTimeout(this.connectionWatchdogs.get(accountId));
-      this.connectionWatchdogs.delete(accountId);
-    }
-
     const { state, saveCreds } = await useMultiFileAuthState(sessionPath);
     const { version } = await fetchLatestBaileysVersion();
 
@@ -91,27 +85,12 @@ class WhatsAppManager {
 
     sock.ev.on('creds.update', saveCreds);
 
-    // Timeout watchdog: If an account is stuck in 'connecting' for over 25 seconds without a QR code,
-    // it indicates corrupt or dead session files. Auto-purge and restart to emit a fresh QR code!
-    const watchdog = setTimeout(() => {
-      const accState = this.accountStates.get(accountId);
-      if (accState && accState.status === 'connecting' && !accState.qrCode) {
-        console.log(`⏱️ [Business #${accountId}] Watchdog: Stuck in connecting with no QR. Refreshing session to generate fresh QR code...`);
-        this.logoutAccount(accountId);
-      }
-    }, 25000);
-    this.connectionWatchdogs.set(accountId, watchdog);
-
     sock.ev.on('connection.update', async (update) => {
       const { connection, lastDisconnect, qr } = update;
       const accountState = this.accountStates.get(accountId);
 
       if (qr) {
         try {
-          if (this.connectionWatchdogs.has(accountId)) {
-            clearTimeout(this.connectionWatchdogs.get(accountId));
-            this.connectionWatchdogs.delete(accountId);
-          }
           const qrDataUrl = await qrcode.toDataURL(qr);
           accountState.qrCode = qrDataUrl;
           accountState.status = 'qr_ready';
@@ -126,10 +105,6 @@ class WhatsAppManager {
       }
 
       if (connection === 'open') {
-        if (this.connectionWatchdogs.has(accountId)) {
-          clearTimeout(this.connectionWatchdogs.get(accountId));
-          this.connectionWatchdogs.delete(accountId);
-        }
         accountState.status = 'connected';
         accountState.qrCode = null;
         const rawJid = sock.user?.id || '';
@@ -145,10 +120,6 @@ class WhatsAppManager {
       }
 
       if (connection === 'close') {
-        if (this.connectionWatchdogs.has(accountId)) {
-          clearTimeout(this.connectionWatchdogs.get(accountId));
-          this.connectionWatchdogs.delete(accountId);
-        }
         accountState.status = 'disconnected';
         accountState.qrCode = null;
 
@@ -369,10 +340,6 @@ class WhatsAppManager {
   }
 
   async logoutAccount(accountId) {
-    if (this.connectionWatchdogs.has(accountId)) {
-      clearTimeout(this.connectionWatchdogs.get(accountId));
-      this.connectionWatchdogs.delete(accountId);
-    }
     const sock = this.sockets.get(accountId);
     if (sock) {
       try {
