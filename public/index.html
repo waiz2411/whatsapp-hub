@@ -412,30 +412,30 @@
     </div>
   </div>
 
-  <!-- Dedicated Add Daily Leads Modal (Separate Columns & Live Preview) -->
-  <div id="addLeadsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-3 sm:p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full p-5 sm:p-6 space-y-4 shadow-2xl flex flex-col max-h-[92vh]">
+  <!-- Dedicated Add Daily Leads Modal (Separate Columns, CSV Mapping & Live Preview) -->
+  <div id="addLeadsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 overflow-y-auto p-2 sm:p-4 flex items-start sm:items-center justify-center hidden">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full shadow-2xl flex flex-col max-h-[92vh] overflow-hidden my-auto">
       
-      <!-- Modal Header -->
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <div class="flex items-center space-x-3">
-          <div class="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 text-lg font-bold">
+      <!-- Modal Header (Pinned Top) -->
+      <div class="p-3.5 sm:p-4 border-b border-slate-800 bg-slate-900 shrink-0 flex items-center justify-between gap-3">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 text-base font-bold">
             📥
           </div>
           <div>
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
               Add Daily Leads
               <span id="modalTargetAccountBadge" class="text-xs px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-medium">Business #1</span>
             </h3>
-            <p class="text-xs text-slate-400">
-              Paste phone numbers, names, and optional custom messages in separate columns with live preview.
+            <p class="text-[11px] text-slate-400 hidden sm:block">
+              Map CSV columns or paste numbers, names, and custom messages.
             </p>
           </div>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 sm:gap-3">
           <div class="flex items-center gap-1.5 text-xs text-slate-300">
-            <span class="text-slate-400">Target Station:</span>
+            <span class="text-slate-400 hidden sm:inline">Station:</span>
             <select id="modalTargetAccountSelect" onchange="onModalTargetAccountChange()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-indigo-500 font-medium">
               <option value="1">Business #1</option>
               <option value="2">Business #2</option>
@@ -443,12 +443,22 @@
               <option value="4">Business #4</option>
             </select>
           </div>
+
+          <!-- Quick Save Button in Header (Always visible on any screen resolution!) -->
+          <button id="modalHeaderSaveBtn" onclick="submitModalLeads()" disabled class="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-600 disabled:cursor-not-allowed text-white shadow transition flex items-center gap-1">
+            <span>💾</span>
+            <span id="modalHeaderSaveBtnText">Save &amp; Queue</span>
+          </button>
+
           <button onclick="closeAddLeadsModal()" class="text-slate-400 hover:text-white text-2xl font-light leading-none p-1">&times;</button>
         </div>
       </div>
 
-      <!-- Delivery Message Mode Selection -->
-      <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
+      <!-- Scrollable Modal Body -->
+      <div class="p-3.5 sm:p-5 space-y-3.5 overflow-y-auto flex-1">
+
+        <!-- Delivery Message Mode Selection -->
+        <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
         <div class="text-xs font-semibold text-slate-300 mb-2 flex items-center justify-between">
           <span>⚙️ Outreach Message Delivery Strategy:</span>
           <span class="text-[11px] text-slate-500">Choose template or individual custom messages</span>
@@ -624,51 +634,54 @@
         </div>
       </div>
 
-      <!-- Live Preview Table -->
-      <div class="flex-1 flex flex-col min-h-[140px] max-h-[220px] border border-slate-800 rounded-xl overflow-hidden bg-slate-950/60">
-        <div class="bg-slate-950 px-3 py-2 border-b border-slate-800 flex items-center justify-between text-xs">
-          <div class="font-bold text-slate-300 flex items-center gap-1.5">
-            <span>👁️</span> Live Preview: What Each Person Will Receive
+        <!-- Live Preview Table Container -->
+        <div class="border border-slate-800 rounded-xl overflow-hidden bg-slate-950/60 flex flex-col">
+          <div class="bg-slate-950 px-3 py-2 border-b border-slate-800 flex items-center justify-between text-xs sticky top-0 z-10">
+            <div class="font-bold text-slate-300 flex items-center gap-1.5">
+              <span>👁️</span> Live Preview: What Each Person Will Receive
+            </div>
+            <div id="modalPreviewCountBadge" class="text-[11px] font-semibold text-indigo-400 font-mono">
+              0 valid leads detected
+            </div>
           </div>
-          <div id="modalPreviewCountBadge" class="text-[11px] font-semibold text-indigo-400 font-mono">
-            0 valid leads detected
+
+          <div class="overflow-x-auto max-h-64 overflow-y-auto">
+            <table class="w-full text-left text-xs text-slate-300">
+              <thead class="bg-slate-900/90 uppercase text-[10px] text-slate-400 border-b border-slate-800 sticky top-0 z-10">
+                <tr>
+                  <th class="px-3 py-2 w-12 text-center">#</th>
+                  <th class="px-3 py-2 w-36">Phone Number</th>
+                  <th class="px-3 py-2 w-32">Name</th>
+                  <th class="px-3 py-2">Message to be sent</th>
+                </tr>
+              </thead>
+              <tbody id="modalPreviewTableBody" class="divide-y divide-slate-800/60 font-sans">
+                <tr>
+                  <td colspan="4" class="px-4 py-8 text-center text-slate-500 text-xs">
+                    Upload a CSV file or paste phone numbers to see live recipient previews here.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
-        <div class="overflow-y-auto flex-1">
-          <table class="w-full text-left text-xs text-slate-300">
-            <thead class="bg-slate-900/90 uppercase text-[10px] text-slate-400 border-b border-slate-800 sticky top-0">
-              <tr>
-                <th class="px-3 py-2 w-12 text-center">#</th>
-                <th class="px-3 py-2 w-36">Phone Number</th>
-                <th class="px-3 py-2 w-28">Name</th>
-                <th class="px-3 py-2">Message to be sent</th>
-              </tr>
-            </thead>
-            <tbody id="modalPreviewTableBody" class="divide-y divide-slate-800/60 font-sans">
-              <tr>
-                <td colspan="4" class="px-4 py-8 text-center text-slate-500 text-xs">
-                  Paste phone numbers in column 1 to see live recipient previews here.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
       </div>
 
-      <!-- Modal Footer -->
-      <div class="flex items-center justify-between pt-3 border-t border-slate-800">
-        <div class="text-[11px] text-slate-400">
-          <span>⏱️ Pacing: Messages sent with a <b class="text-amber-300">25–35 min delay</b> per number.</span>
+      <!-- Modal Footer (Pinned Bottom - Always Visible) -->
+      <div class="p-3 sm:p-4 border-t border-slate-800 bg-slate-900/95 backdrop-blur shrink-0 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-[11px] text-slate-400 flex items-center gap-1.5">
+          <span>⏱️</span>
+          <span>Pacing: Messages sent with a <b class="text-amber-300">25–35 min delay</b> per number.</span>
         </div>
 
-        <div class="flex items-center gap-3">
-          <button onclick="closeAddLeadsModal()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+        <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+          <button type="button" onclick="closeAddLeadsModal()" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
             Cancel
           </button>
-          <button id="modalSubmitLeadsBtn" onclick="submitModalLeads()" disabled class="px-5 py-2 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-600 disabled:cursor-not-allowed text-white shadow-lg shadow-indigo-900/30 transition flex items-center gap-1.5">
-            <span>🚀</span>
-            <span id="modalSubmitBtnText">Queue 0 Leads</span>
+          <button id="modalSubmitLeadsBtn" onclick="submitModalLeads()" disabled class="px-5 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-600 disabled:cursor-not-allowed text-white shadow-lg shadow-indigo-900/40 transition flex items-center gap-2">
+            <span>💾</span>
+            <span id="modalSubmitBtnText">Save &amp; Queue 0 Leads</span>
           </button>
         </div>
       </div>
@@ -1768,6 +1781,8 @@
       const tbody = document.getElementById('modalPreviewTableBody');
       const submitBtn = document.getElementById('modalSubmitLeadsBtn');
       const submitText = document.getElementById('modalSubmitBtnText');
+      const headerSaveBtn = document.getElementById('modalHeaderSaveBtn');
+      const headerSaveBtnText = document.getElementById('modalHeaderSaveBtnText');
       const countBadge = document.getElementById('modalPreviewCountBadge');
 
       if (!tbody) return;
@@ -1781,11 +1796,15 @@
           </tr>
         `;
         if (submitBtn) submitBtn.disabled = true;
-        if (submitText) submitText.innerText = `Queue 0 Leads`;
+        if (headerSaveBtn) headerSaveBtn.disabled = true;
+        if (submitText) submitText.innerText = `Save & Queue 0 Leads`;
+        if (headerSaveBtnText) headerSaveBtnText.innerText = `Save & Queue`;
         if (countBadge) countBadge.innerText = `0 valid leads detected`;
       } else {
         if (submitBtn) submitBtn.disabled = false;
-        if (submitText) submitText.innerText = `Queue ${leads.length} Leads to Business #${currentModalAccountId}`;
+        if (headerSaveBtn) headerSaveBtn.disabled = false;
+        if (submitText) submitText.innerText = `Save & Queue ${leads.length} Leads to Business #${currentModalAccountId}`;
+        if (headerSaveBtnText) headerSaveBtnText.innerText = `Save & Queue (${leads.length})`;
         if (countBadge) countBadge.innerText = `${leads.length} valid lead${leads.length === 1 ? '' : 's'} ready`;
 
         tbody.innerHTML = leads.map((item, idx) => {
@@ -1862,13 +1881,16 @@
 
       const submitBtn = document.getElementById('modalSubmitLeadsBtn');
       const submitTextEl = document.getElementById('modalSubmitBtnText');
-      const originalText = submitTextEl ? submitTextEl.innerText : 'Queue Leads';
+      const headerSaveBtn = document.getElementById('modalHeaderSaveBtn');
+      const headerSaveBtnText = document.getElementById('modalHeaderSaveBtnText');
+      const originalText = submitTextEl ? submitTextEl.innerText : 'Save & Queue Leads';
+      const originalHeaderText = headerSaveBtnText ? headerSaveBtnText.innerText : 'Save & Queue';
 
       try {
-        if (submitBtn) {
-          submitBtn.disabled = true;
-          if (submitTextEl) submitTextEl.innerText = `⏳ Adding ${parsedModalLeads.length} leads...`;
-        }
+        if (submitBtn) submitBtn.disabled = true;
+        if (headerSaveBtn) headerSaveBtn.disabled = true;
+        if (submitTextEl) submitTextEl.innerText = `⏳ Saving ${parsedModalLeads.length} leads...`;
+        if (headerSaveBtnText) headerSaveBtnText.innerText = `Saving...`;
 
         const payload = {
           leads: parsedModalLeads.map(l => ({
@@ -1900,6 +1922,10 @@
         if (submitBtn) {
           submitBtn.disabled = false;
           if (submitTextEl) submitTextEl.innerText = originalText;
+        }
+        if (headerSaveBtn) {
+          headerSaveBtn.disabled = false;
+          if (headerSaveBtnText) headerSaveBtnText.innerText = originalHeaderText;
         }
       }
     }
