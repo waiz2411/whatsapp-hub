@@ -1,4 +1,5 @@
 const database = require('./database');
+const { parseCsv, detectCsvColumns } = require('./csvParser');
 
 function cleanPhoneNumber(phone) {
   if (!phone) return '';
@@ -8,66 +9,41 @@ function cleanPhoneNumber(phone) {
 /**
  * Robust CSV/Text contact parser
  * Supports:
- * - CSV with or without headers (columns: phone/mobile/number, name/contact)
+ * - RFC 4180 CSV with or without headers (columns: phone/mobile/number, name/contact)
+ * - Multiline quoted fields (paragraphs with line breaks inside quotes)
  * - Plain text line by line: "923001234567, Ali" or "923001234567 \t Ali"
  */
 function parseContactsInput(rawInput) {
   if (!rawInput || typeof rawInput !== 'string') return [];
 
-  const lines = rawInput.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  if (lines.length === 0) return [];
+  const rows = parseCsv(rawInput);
+  if (rows.length === 0) return [];
 
   const parsed = [];
   const seenNumbers = new Set();
 
-  let headerDetected = false;
-  let phoneColIndex = 0;
-  let nameColIndex = 1;
+  const detected = detectCsvColumns(rows);
+  const startIdx = detected.hasHeader ? 1 : 0;
+  const phoneCol = detected.phoneCol >= 0 ? detected.phoneCol : 0;
+  const nameCol = detected.nameCol >= 0 ? detected.nameCol : (rows[0].length > 1 ? 1 : -1);
 
-  // Check if first line is a header (headers do NOT start with a real phone number)
-  const firstLineCols = lines[0].split(/[,\t;|]/).map((c) => c.trim().replace(/^["']|["']$/g, ''));
-  const firstColDigits = cleanPhoneNumber(firstLineCols[0]);
-  const secondColDigits = firstLineCols.length > 1 ? cleanPhoneNumber(firstLineCols[1]) : '';
-
-  // Only treat as header if neither column looks like a full phone number
-  if (firstColDigits.length < 7 && secondColDigits.length < 7) {
-    const lowerCols = firstLineCols.map((c) => c.toLowerCase());
-    if (lowerCols.some((c) => c.includes('phone') || c.includes('num') || c.includes('mobile') || c.includes('contact') || c.includes('name'))) {
-      headerDetected = true;
-      for (let i = 0; i < lowerCols.length; i++) {
-        const col = lowerCols[i];
-        if (col.includes('phone') || col.includes('num') || col.includes('mobile')) {
-          phoneColIndex = i;
-        } else if (col.includes('name') || col.includes('contact')) {
-          nameColIndex = i;
-        }
-      }
-    }
-  }
-
-  const startLine = headerDetected ? 1 : 0;
-
-  for (let i = startLine; i < lines.length; i++) {
-    const line = lines[i];
-    // Split by comma, tab, semicolon, or pipe (respect basic quotes)
-    const cols = line.split(/[,\t;|]/).map((c) => c.trim().replace(/^["']|["']$/g, ''));
-    if (cols.length === 0) continue;
+  for (let i = startIdx; i < rows.length; i++) {
+    const cols = rows[i];
+    if (!cols || cols.length === 0) continue;
 
     let rawPhone = '';
     let name = '';
 
     if (cols.length === 1) {
-      // Line only contains a number or "number name"
       const spaceParts = cols[0].split(/\s+/);
       rawPhone = spaceParts[0];
       name = spaceParts.slice(1).join(' ');
     } else {
-      rawPhone = cols[phoneColIndex] || cols[0];
-      name = cols[nameColIndex] || (phoneColIndex === 0 ? cols[1] : cols[0]) || '';
+      rawPhone = cols[phoneCol] || cols[0];
+      name = (nameCol >= 0 && cols[nameCol]) ? cols[nameCol] : (phoneCol === 0 ? cols[1] : cols[0]) || '';
     }
 
     const cleanPhone = cleanPhoneNumber(rawPhone);
-    // WhatsApp numbers are typically between 7 and 16 digits
     if (cleanPhone.length >= 7 && cleanPhone.length <= 16) {
       if (!seenNumbers.has(cleanPhone)) {
         seenNumbers.add(cleanPhone);

@@ -343,10 +343,54 @@ app.post('/api/outreach/template', async (req, res) => {
 app.post('/api/outreach/accounts/:id/leads', async (req, res) => {
   try {
     const accountId = parseInt(req.params.id, 10);
-    const { leads, rawLeads } = req.body;
+    const { leads, rawLeads, phoneCol, nameCol, messageCol, hasHeader } = req.body;
 
-    const result = await outreachManager.addDailyLeads(accountId, leads || rawLeads || '');
+    const result = await outreachManager.addDailyLeads(
+      accountId,
+      leads || rawLeads || '',
+      { phoneCol, nameCol, messageCol, hasHeader }
+    );
     res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// POST /api/outreach/parse-csv - Parse and inspect CSV columns with multi-paragraph support
+app.post('/api/outreach/parse-csv', (req, res) => {
+  try {
+    const { csvText, phoneCol, nameCol, messageCol, hasHeader } = req.body;
+    if (!csvText || typeof csvText !== 'string') {
+      return res.status(400).json({ error: 'No CSV content provided.' });
+    }
+    const { parseCsv, detectCsvColumns, rowsToLeads } = require('./csvParser');
+    const rows = parseCsv(csvText);
+    const detected = detectCsvColumns(rows);
+
+    const actualPhoneCol = phoneCol !== undefined && phoneCol !== null && phoneCol !== '' ? parseInt(phoneCol, 10) : detected.phoneCol;
+    const actualNameCol = nameCol !== undefined && nameCol !== null && nameCol !== '' ? parseInt(nameCol, 10) : detected.nameCol;
+    const actualMsgCol = messageCol !== undefined && messageCol !== null && messageCol !== '' ? parseInt(messageCol, 10) : detected.messageCol;
+    const actualHasHeader = hasHeader !== undefined ? Boolean(hasHeader) : detected.hasHeader;
+
+    const leads = rowsToLeads(rows, {
+      phoneCol: actualPhoneCol,
+      nameCol: actualNameCol,
+      messageCol: actualMsgCol,
+      hasHeader: actualHasHeader,
+    });
+
+    res.json({
+      success: true,
+      totalRows: rows.length,
+      detected,
+      applied: {
+        phoneCol: actualPhoneCol,
+        nameCol: actualNameCol,
+        messageCol: actualMsgCol,
+        hasHeader: actualHasHeader,
+      },
+      leads,
+    });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

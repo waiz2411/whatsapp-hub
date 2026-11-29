@@ -482,23 +482,99 @@
         </div>
       </div>
 
-      <!-- Separate Column Inputs Container -->
-      <div class="space-y-1.5">
-        <div class="flex items-center justify-between text-xs">
-          <span class="font-bold text-slate-300 flex items-center gap-1.5">
-            <span>📋</span> Paste Leads in Separate Columns:
-          </span>
-          <div class="flex items-center gap-2">
-            <label class="cursor-pointer text-[11px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700 transition" title="Upload CSV with Phone, Name, [Message] columns">
-              <input type="file" id="modalCsvFileInput" accept=".csv,.txt" onchange="handleModalCsvUpload(event)" class="hidden">
-              📁 Upload CSV File
-            </label>
-            <button type="button" onclick="clearModalLeadInputs()" class="text-[11px] text-rose-400 hover:text-rose-300 transition">
-              Clear All Inputs
-            </button>
-          </div>
+      <!-- Input Method Mode Switcher (CSV Spreadsheet with Column Mapping vs Manual Column Paste) -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+        <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <button id="btnTabCsvMode" type="button" onclick="switchInputMethod('csv')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow transition flex items-center gap-1.5">
+            <span>📂</span> Upload CSV / Spreadsheet
+          </button>
+          <button id="btnTabManualMode" type="button" onclick="switchInputMethod('manual')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition flex items-center gap-1.5">
+            <span>📋</span> Manual Columns Paste
+          </button>
         </div>
 
+        <div class="flex items-center gap-2">
+          <label class="cursor-pointer text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg border border-slate-700 transition" title="Select CSV, TSV, or TXT file">
+            <input type="file" id="modalCsvFileInput" accept=".csv,.tsv,.txt" onchange="handleModalCsvUpload(event)" class="hidden">
+            <span>📁</span> Choose CSV File
+          </label>
+          <button type="button" onclick="clearModalLeadInputs()" class="text-xs text-rose-400 hover:text-rose-300 transition px-2 py-1">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- SECTION 1: CSV SPREADSHEET & COLUMN MAPPING -->
+      <div id="modalCsvSection" class="space-y-2.5">
+        <!-- If no file loaded yet -->
+        <div id="csvNoFileNotice" class="border-2 border-dashed border-slate-800 hover:border-indigo-500/50 rounded-xl p-4 text-center bg-slate-950/40 cursor-pointer transition" onclick="document.getElementById('modalCsvFileInput').click()">
+          <span class="text-2xl block mb-1">📊</span>
+          <div class="text-xs font-bold text-slate-200">Click to upload your CSV file (e.g. SA Solar - Sheet3.csv)</div>
+          <p class="text-[11px] text-slate-500 mt-1">Multi-paragraph messages inside quotes are fully supported without splitting into separate rows.</p>
+        </div>
+
+        <!-- Loaded File & Column Mapper (Shown when file is loaded) -->
+        <div id="csvFileMapperCard" class="hidden bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">📄</span>
+              <div>
+                <span id="csvFileNameBadge" class="text-xs font-bold text-white">SA Solar - Sheet3.csv</span>
+                <span id="csvStatsBadge" class="text-[11px] text-indigo-400 font-mono ml-2">20 rows, 24 cols</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer select-none">
+                <input type="checkbox" id="csvHasHeaderCheckbox" onchange="onCsvMappingChanged()" class="rounded bg-slate-900 border-slate-700 text-indigo-600 focus:ring-0">
+                <span>First row is Header</span>
+              </label>
+              <button type="button" onclick="document.getElementById('modalCsvFileInput').click()" class="text-[11px] text-indigo-400 hover:underline">Change File</button>
+            </div>
+          </div>
+
+          <!-- Column Selection Dropdowns -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <!-- 1. Phone Column -->
+            <div class="space-y-1">
+              <label class="text-[11px] font-bold text-indigo-300 flex items-center justify-between">
+                <span>📞 Phone Number Column *</span>
+              </label>
+              <select id="csvPhoneColSelect" onchange="onCsvMappingChanged()" class="w-full bg-slate-900 border border-indigo-500/50 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-indigo-400 font-sans">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+
+            <!-- 2. Custom Message Column -->
+            <div class="space-y-1">
+              <label class="text-[11px] font-bold text-amber-300 flex items-center justify-between">
+                <span>💬 Custom Message Column</span>
+              </label>
+              <select id="csvMsgColSelect" onchange="onCsvMappingChanged()" class="w-full bg-slate-900 border border-amber-500/50 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-amber-400 font-sans">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+
+            <!-- 3. Name Column -->
+            <div class="space-y-1">
+              <label class="text-[11px] font-bold text-slate-300 flex items-center justify-between">
+                <span>👤 Name / Business Column</span>
+              </label>
+              <select id="csvNameColSelect" onchange="onCsvMappingChanged()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+          </div>
+
+          <div class="text-[11px] text-slate-400 flex items-center gap-1.5 pt-1">
+            <span class="text-emerald-400">✓</span>
+            <span>Multi-paragraph messages are preserved intact. Review each person's message below before queuing.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 2: MANUAL COLUMN TEXTAREAS (Hidden by default, shown when user clicks "Manual Columns Paste") -->
+      <div id="modalManualSection" class="hidden space-y-1.5">
         <div id="modalInputsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
           
           <!-- Column 1: Phone Numbers -->
@@ -987,7 +1063,7 @@
                     <span>📥</span> Add Daily Leads:
                   </span>
                   <label class="cursor-pointer px-2 py-0.5 text-[11px] font-medium rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1" title="Upload CSV or TXT lead file directly">
-                    <input type="file" id="leadFileInput-${accId}" accept=".csv,.txt" onchange="handleLeadFileUpload(${accId}, event)" class="hidden">
+                    <input type="file" id="leadFileInput-${accId}" accept=".csv,.tsv,.txt" onchange="handleLeadFileUpload(${accId}, event)" class="hidden">
                     📁 Quick CSV
                   </label>
                 </div>
@@ -1139,7 +1215,7 @@
       const reader = new FileReader();
       reader.onload = async (e) => {
         const text = e.target.result;
-        await sendLeadsToBackend(accountId, text);
+        processCsvFileContent(file.name, text, accountId);
         event.target.value = '';
       };
       reader.readAsText(file);
@@ -1151,28 +1227,233 @@
     }
 
     // ==========================================
-    // ADD DAILY LEADS MODAL LOGIC
+    // ADD DAILY LEADS MODAL & CSV MAPPER LOGIC
     // ==========================================
 
     let currentModalAccountId = 1;
     let currentDeliveryMode = 'template'; // 'template' or 'custom'
+    let currentInputMethod = 'csv'; // 'csv' or 'manual'
+    let loadedCsvRows = [];
+    let loadedCsvDetected = null;
     let parsedModalLeads = [];
+
+    // Client-side RFC 4180 CSV parser supporting multiline quoted fields
+    function clientParseCsv(text) {
+      if (!text || typeof text !== 'string') return [];
+      const rows = [];
+      let row = [];
+      let currentVal = '';
+      let inQuotes = false;
+      let i = 0;
+      const len = text.length;
+
+      while (i < len) {
+        const char = text[i];
+        const nextChar = text[i + 1];
+
+        if (char === '"') {
+          if (inQuotes && nextChar === '"') {
+            currentVal += '"';
+            i += 2;
+            continue;
+          }
+          inQuotes = !inQuotes;
+          i++;
+          continue;
+        }
+
+        if (!inQuotes && (char === ',' || char === '\t')) {
+          row.push(currentVal.trim());
+          currentVal = '';
+          i++;
+          continue;
+        }
+
+        if (!inQuotes && (char === '\r' || char === '\n')) {
+          if (char === '\r' && nextChar === '\n') i++;
+          row.push(currentVal.trim());
+          currentVal = '';
+          if (row.length > 1 || (row.length === 1 && row[0] !== '')) {
+            rows.push(row);
+          }
+          row = [];
+          i++;
+          continue;
+        }
+
+        currentVal += char;
+        i++;
+      }
+
+      if (currentVal !== '' || row.length > 0) {
+        row.push(currentVal.trim());
+        if (row.length > 1 || (row.length === 1 && row[0] !== '')) {
+          rows.push(row);
+        }
+      }
+
+      return rows;
+    }
+
+    // Smart CSV Column Detector
+    function clientDetectCsvColumns(rows) {
+      if (!rows || rows.length === 0) {
+        return { phoneCol: -1, nameCol: -1, messageCol: -1, hasHeader: false, columnPreviews: [] };
+      }
+
+      const maxCols = Math.max(...rows.map(r => r.length));
+      const columnPreviews = [];
+
+      // Check if row 0 looks like a header
+      const row0 = rows[0] || [];
+      let hasHeader = false;
+      let headerConfidence = 0;
+
+      for (let c = 0; c < row0.length; c++) {
+        const val = (row0[c] || '').toLowerCase().trim();
+        if (val.includes('phone') || val.includes('mobile') || val.includes('num') || val.includes('tel')) headerConfidence += 2;
+        if (val.includes('msg') || val.includes('message') || val.includes('body') || val.includes('text') || val.includes('content')) headerConfidence += 2;
+        if (val.includes('name') || val.includes('contact') || val.includes('business')) headerConfidence += 2;
+        const digits = cleanDigits(row0[c]);
+        if (digits.length >= 8 && (row0[c].startsWith('+') || /^\d{8,15}$/.test(row0[c].replace(/\s/g, '')))) {
+          headerConfidence -= 5;
+        }
+      }
+      hasHeader = headerConfidence >= 2;
+
+      const dataRows = hasHeader ? rows.slice(1) : rows;
+      const sampleRows = dataRows.slice(0, 15);
+
+      const phoneScores = new Array(maxCols).fill(0);
+      const messageScores = new Array(maxCols).fill(0);
+      const nameScores = new Array(maxCols).fill(0);
+
+      for (let c = 0; c < maxCols; c++) {
+        let sampleVal = '';
+        for (const r of dataRows) {
+          if (r[c] && r[c].trim().length > 0) {
+            sampleVal = r[c].trim();
+            break;
+          }
+        }
+        columnPreviews.push({ colIndex: c, preview: sampleVal });
+
+        let phoneMatchCount = 0;
+        let avgLen = 0;
+        let newlineCount = 0;
+        let urlCount = 0;
+        let totalNonEmpty = 0;
+
+        for (const r of sampleRows) {
+          const cell = r[c] || '';
+          if (!cell.trim()) continue;
+          totalNonEmpty++;
+          const digits = cleanDigits(cell);
+          const hasLetters = /[a-zA-Z]/.test(cell);
+          const isPurePhone = digits.length >= 7 && digits.length <= 16 && !hasLetters;
+          if (isPurePhone) phoneMatchCount++;
+
+          avgLen += cell.length;
+          if (cell.includes('\n')) newlineCount++;
+          if (cell.includes('http://') || cell.includes('https://') || cell.includes('www.')) urlCount++;
+        }
+
+        if (totalNonEmpty > 0) {
+          avgLen = avgLen / totalNonEmpty;
+          const phoneRatio = phoneMatchCount / totalNonEmpty;
+
+          phoneScores[c] = phoneRatio * 150;
+          if (hasHeader) {
+            const h = (row0[c] || '').toLowerCase();
+            if (h.includes('phone') || h.includes('mobile') || h.includes('num') || h.includes('tel')) phoneScores[c] += 50;
+          }
+
+          if (urlCount === 0) {
+            messageScores[c] = avgLen;
+            if (newlineCount > 0) messageScores[c] += 300;
+            if (avgLen > 60) messageScores[c] += 150;
+          }
+          if (hasHeader) {
+            const h = (row0[c] || '').toLowerCase();
+            if (h.includes('msg') || h.includes('message') || h.includes('body') || h.includes('text')) messageScores[c] += 200;
+          }
+
+          if (urlCount === 0 && newlineCount === 0 && phoneRatio < 0.2) {
+            if (avgLen >= 2 && avgLen <= 55) {
+              let looksLikeAddressOrRating = false;
+              for (const r of sampleRows) {
+                const val = r[c] || '';
+                if (/\b(rd|road|st|street|ave|avenue|dr|drive|bvd|boulevard|lane|ln)\b/i.test(val) || /^\d+(\.\d+)?$/.test(val)) {
+                  looksLikeAddressOrRating = true;
+                  break;
+                }
+              }
+              nameScores[c] = looksLikeAddressOrRating ? 10 : 80;
+            }
+          }
+          if (hasHeader) {
+            const h = (row0[c] || '').toLowerCase();
+            if (h.includes('name') || h.includes('contact') || h.includes('business') || h.includes('company')) nameScores[c] += 120;
+          }
+        }
+      }
+
+      let bestPhoneCol = -1;
+      let maxPhone = 30;
+      for (let c = 0; c < maxCols; c++) {
+        if (phoneScores[c] > maxPhone) {
+          maxPhone = phoneScores[c];
+          bestPhoneCol = c;
+        }
+      }
+
+      let bestMsgCol = -1;
+      let maxMsg = 50;
+      for (let c = 0; c < maxCols; c++) {
+        if (c !== bestPhoneCol && messageScores[c] > maxMsg) {
+          maxMsg = messageScores[c];
+          bestMsgCol = c;
+        }
+      }
+
+      let bestNameCol = -1;
+      let maxName = 20;
+      for (let c = 0; c < maxCols; c++) {
+        if (c !== bestPhoneCol && c !== bestMsgCol && nameScores[c] > maxNameScore(nameScores, c)) {
+          bestNameCol = c;
+        }
+      }
+
+      function maxNameScore(scores, idx) {
+        return 20;
+      }
+
+      return {
+        phoneCol: bestPhoneCol,
+        nameCol: bestNameCol,
+        messageCol: bestMsgCol,
+        hasHeader,
+        columnPreviews,
+      };
+    }
 
     function openAddLeadsModal(accountId) {
       currentModalAccountId = accountId || 1;
       
-      // Update Target Account Dropdown & Badge
       const sel = document.getElementById('modalTargetAccountSelect');
-      if (sel) {
-        sel.value = String(currentModalAccountId);
-      }
+      if (sel) sel.value = String(currentModalAccountId);
       const badge = document.getElementById('modalTargetAccountBadge');
-      if (badge) {
-        badge.innerText = `Business #${currentModalAccountId}`;
-      }
+      if (badge) badge.innerText = `Business #${currentModalAccountId}`;
 
       document.getElementById('addLeadsModal').classList.remove('hidden');
-      onModalInputsChanged();
+
+      if (loadedCsvRows && loadedCsvRows.length > 0) {
+        switchInputMethod('csv');
+        onCsvMappingChanged();
+      } else {
+        switchInputMethod('csv');
+        onModalInputsChanged();
+      }
     }
 
     function closeAddLeadsModal() {
@@ -1185,6 +1466,44 @@
         currentModalAccountId = parseInt(sel.value, 10) || 1;
         const badge = document.getElementById('modalTargetAccountBadge');
         if (badge) badge.innerText = `Business #${currentModalAccountId}`;
+        if (currentInputMethod === 'csv' && loadedCsvRows.length > 0) {
+          onCsvMappingChanged();
+        } else {
+          onModalInputsChanged();
+        }
+      }
+    }
+
+    function switchInputMethod(method) {
+      currentInputMethod = method;
+      const btnCsv = document.getElementById('btnTabCsvMode');
+      const btnManual = document.getElementById('btnTabManualMode');
+      const csvSec = document.getElementById('modalCsvSection');
+      const manualSec = document.getElementById('modalManualSection');
+
+      if (method === 'csv') {
+        if (btnCsv) {
+          btnCsv.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow transition flex items-center gap-1.5';
+        }
+        if (btnManual) {
+          btnManual.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition flex items-center gap-1.5';
+        }
+        if (csvSec) csvSec.classList.remove('hidden');
+        if (manualSec) manualSec.classList.add('hidden');
+        if (loadedCsvRows && loadedCsvRows.length > 0) {
+          onCsvMappingChanged();
+        } else {
+          renderPreviewTable([]);
+        }
+      } else {
+        if (btnManual) {
+          btnManual.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow transition flex items-center gap-1.5';
+        }
+        if (btnCsv) {
+          btnCsv.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition flex items-center gap-1.5';
+        }
+        if (manualSec) manualSec.classList.remove('hidden');
+        if (csvSec) csvSec.classList.add('hidden');
         onModalInputsChanged();
       }
     }
@@ -1197,24 +1516,16 @@
       const inputsGrid = document.getElementById('modalInputsGrid');
 
       if (mode === 'custom') {
-        if (cardCustom) {
-          cardCustom.className = 'cursor-pointer border-2 border-indigo-500 bg-indigo-950/30 rounded-xl p-3 flex items-start gap-3 transition';
-        }
-        if (cardTemplate) {
-          cardTemplate.className = 'cursor-pointer border-2 border-slate-800 hover:border-slate-700 bg-slate-900/50 rounded-xl p-3 flex items-start gap-3 transition';
-        }
+        if (cardCustom) cardCustom.className = 'cursor-pointer border-2 border-indigo-500 bg-indigo-950/30 rounded-xl p-3 flex items-start gap-3 transition';
+        if (cardTemplate) cardTemplate.className = 'cursor-pointer border-2 border-slate-800 hover:border-slate-700 bg-slate-900/50 rounded-xl p-3 flex items-start gap-3 transition';
         if (messagesCol) messagesCol.classList.remove('hidden');
         if (inputsGrid) {
           inputsGrid.classList.remove('md:grid-cols-2');
           inputsGrid.classList.add('md:grid-cols-3');
         }
       } else {
-        if (cardTemplate) {
-          cardTemplate.className = 'cursor-pointer border-2 border-indigo-500 bg-indigo-950/30 rounded-xl p-3 flex items-start gap-3 transition';
-        }
-        if (cardCustom) {
-          cardCustom.className = 'cursor-pointer border-2 border-slate-800 hover:border-slate-700 bg-slate-900/50 rounded-xl p-3 flex items-start gap-3 transition';
-        }
+        if (cardTemplate) cardTemplate.className = 'cursor-pointer border-2 border-indigo-500 bg-indigo-950/30 rounded-xl p-3 flex items-start gap-3 transition';
+        if (cardCustom) cardCustom.className = 'cursor-pointer border-2 border-slate-800 hover:border-slate-700 bg-slate-900/50 rounded-xl p-3 flex items-start gap-3 transition';
         if (messagesCol) messagesCol.classList.add('hidden');
         if (inputsGrid) {
           inputsGrid.classList.remove('md:grid-cols-3');
@@ -1222,7 +1533,11 @@
         }
       }
 
-      onModalInputsChanged();
+      if (currentInputMethod === 'csv' && loadedCsvRows.length > 0) {
+        onCsvMappingChanged();
+      } else {
+        onModalInputsChanged();
+      }
     }
 
     function getPersonalizedMessage(template, lead) {
@@ -1238,7 +1553,143 @@
         .replace(/\{\s*number\s*\}/gi, phoneVal);
     }
 
+    // Process loaded CSV file content
+    function processCsvFileContent(fileName, text, accountId) {
+      if (accountId) currentModalAccountId = accountId;
+      openAddLeadsModal(currentModalAccountId);
+      switchInputMethod('csv');
+
+      const rows = clientParseCsv(text);
+      if (!rows || rows.length === 0) {
+        alert('⚠️ No rows found in the selected CSV file.');
+        return;
+      }
+
+      loadedCsvRows = rows;
+      loadedCsvDetected = clientDetectCsvColumns(rows);
+
+      // Update Header Badge and Stats
+      const nameBadge = document.getElementById('csvFileNameBadge');
+      if (nameBadge) nameBadge.innerText = fileName;
+      const statsBadge = document.getElementById('csvStatsBadge');
+      if (statsBadge) statsBadge.innerText = `${rows.length} rows, ${loadedCsvDetected.columnPreviews.length} cols`;
+
+      const headerCheckbox = document.getElementById('csvHasHeaderCheckbox');
+      if (headerCheckbox) headerCheckbox.checked = loadedCsvDetected.hasHeader;
+
+      // Populate Column Dropdowns
+      populateCsvDropdowns(loadedCsvDetected);
+
+      // Auto-set custom message mode if a message column was detected
+      if (loadedCsvDetected.messageCol >= 0) {
+        setLeadDeliveryMode('custom');
+        const customRadio = document.querySelector('input[name="leadDeliveryMode"][value="custom"]');
+        if (customRadio) customRadio.checked = true;
+      }
+
+      // Show mapper card, hide notice
+      const notice = document.getElementById('csvNoFileNotice');
+      if (notice) notice.classList.add('hidden');
+      const mapper = document.getElementById('csvFileMapperCard');
+      if (mapper) mapper.classList.remove('hidden');
+
+      onCsvMappingChanged();
+    }
+
+    function populateCsvDropdowns(detected) {
+      const phoneSel = document.getElementById('csvPhoneColSelect');
+      const msgSel = document.getElementById('csvMsgColSelect');
+      const nameSel = document.getElementById('csvNameColSelect');
+
+      if (!phoneSel || !msgSel || !nameSel) return;
+
+      const previews = detected.columnPreviews || [];
+
+      // Phone Column Options
+      phoneSel.innerHTML = previews.map(col => {
+        const previewText = col.preview ? ` — "${col.preview.slice(0, 32).replace(/\n/g, ' ')}"` : '';
+        const isDetected = col.colIndex === detected.phoneCol;
+        return `<option value="${col.colIndex}" ${isDetected ? 'selected' : ''}>Column ${col.colIndex + 1}${isDetected ? ' (Detected Phone)' : ''}${previewText}</option>`;
+      }).join('');
+
+      // Message Column Options
+      let msgOptions = `<option value="-1">None (Use Main Outreach Template)</option>`;
+      msgOptions += previews.map(col => {
+        const previewText = col.preview ? ` — "${col.preview.slice(0, 45).replace(/\n/g, ' ')}${col.preview.length > 45 ? '...' : ''}"` : '';
+        const isDetected = col.colIndex === detected.messageCol;
+        return `<option value="${col.colIndex}" ${isDetected ? 'selected' : ''}>Column ${col.colIndex + 1}${isDetected ? ' (Detected Message)' : ''}${previewText}</option>`;
+      }).join('');
+      msgSel.innerHTML = msgOptions;
+
+      // Name Column Options
+      let nameOptions = `<option value="-1">None (Skip Name)</option>`;
+      nameOptions += previews.map(col => {
+        const previewText = col.preview ? ` — "${col.preview.slice(0, 32).replace(/\n/g, ' ')}"` : '';
+        const isDetected = col.colIndex === detected.nameCol;
+        return `<option value="${col.colIndex}" ${isDetected ? 'selected' : ''}>Column ${col.colIndex + 1}${isDetected ? ' (Detected Name)' : ''}${previewText}</option>`;
+      }).join('');
+      nameSel.innerHTML = nameOptions;
+    }
+
+    // Called when user changes column dropdowns or header checkbox in CSV mode
+    function onCsvMappingChanged() {
+      if (!loadedCsvRows || loadedCsvRows.length === 0) return;
+
+      const phoneCol = parseInt(document.getElementById('csvPhoneColSelect')?.value || '0', 10);
+      const msgCol = parseInt(document.getElementById('csvMsgColSelect')?.value || '-1', 10);
+      const nameCol = parseInt(document.getElementById('csvNameColSelect')?.value || '-1', 10);
+      const hasHeader = document.getElementById('csvHasHeaderCheckbox')?.checked || false;
+
+      const globalTemplateInput = document.getElementById('outreachGlobalTemplateInput');
+      const globalTemplate = (globalTemplateInput && globalTemplateInput.value.trim()) 
+        ? globalTemplateInput.value.trim() 
+        : (currentOutreachData?.globalTemplate || 'Hello {name}!');
+
+      const startIdx = hasHeader ? 1 : 0;
+      parsedModalLeads = [];
+      const seen = new Set();
+
+      for (let i = startIdx; i < loadedCsvRows.length; i++) {
+        const row = loadedCsvRows[i];
+        if (!row || row.length === 0) continue;
+
+        const rawPhone = row[phoneCol] || '';
+        const cleanPhone = cleanDigits(rawPhone);
+
+        if (cleanPhone.length >= 7 && cleanPhone.length <= 16) {
+          if (!seen.has(cleanPhone)) {
+            seen.add(cleanPhone);
+            const name = (nameCol >= 0 && row[nameCol]) ? row[nameCol].trim() : '';
+            let customMessage = null;
+            let previewMessage = '';
+
+            if (msgCol >= 0 && row[msgCol] && row[msgCol].trim().length > 0) {
+              customMessage = row[msgCol].trim();
+              previewMessage = customMessage;
+            } else {
+              previewMessage = getPersonalizedMessage(globalTemplate, { name, phone: cleanPhone });
+            }
+
+            parsedModalLeads.push({
+              phone: cleanPhone,
+              name,
+              customMessage,
+              previewMessage,
+            });
+          }
+        }
+      }
+
+      renderPreviewTable(parsedModalLeads);
+    }
+
+    // Manual Textareas Input Handler
     function onModalInputsChanged() {
+      if (currentInputMethod === 'csv' && loadedCsvRows.length > 0) {
+        onCsvMappingChanged();
+        return;
+      }
+
       const phonesInput = document.getElementById('modalPhonesInput');
       const namesInput = document.getElementById('modalNamesInput');
       const messagesInput = document.getElementById('modalMessagesInput');
@@ -1255,7 +1706,6 @@
       const nameLines = rawNames.split(/\r?\n/);
       const messageLines = rawMessages.split(/\r?\n/);
 
-      // Count non-empty lines for counters
       const activePhonesCount = phoneLines.filter(l => cleanDigits(l).length >= 7).length;
       const activeNamesCount = nameLines.filter(l => l.trim().length > 0).length;
       const activeMessagesCount = messageLines.filter(l => l.trim().length > 0).length;
@@ -1267,7 +1717,6 @@
       const mCounter = document.getElementById('modalMessagesCounter');
       if (mCounter) mCounter.innerText = `${activeMessagesCount} message${activeMessagesCount === 1 ? '' : 's'}`;
 
-      // Check mismatch warning in custom message mode
       const warningEl = document.getElementById('modalRowMismatchWarning');
       const warningTextEl = document.getElementById('modalRowMismatchText');
       if (currentDeliveryMode === 'custom' && activePhonesCount > 0 && activeMessagesCount > 0 && activePhonesCount !== activeMessagesCount) {
@@ -1279,7 +1728,6 @@
         warningEl.classList.add('hidden');
       }
 
-      // Pair rows by line index
       parsedModalLeads = [];
       const totalRows = Math.max(phoneLines.length, nameLines.length, currentDeliveryMode === 'custom' ? messageLines.length : 0);
 
@@ -1297,7 +1745,6 @@
               customMessage = rawMsg;
               finalPreviewMessage = rawMsg;
             } else {
-              // fallback to main template if no custom message provided for this line
               finalPreviewMessage = getPersonalizedMessage(globalTemplate, { name, phone: cleanPhone });
             }
           } else {
@@ -1313,7 +1760,11 @@
         }
       }
 
-      // Update Preview Table & Submit Button
+      renderPreviewTable(parsedModalLeads);
+    }
+
+    // Unified Preview Table Renderer with multi-paragraph layout
+    function renderPreviewTable(leads) {
       const tbody = document.getElementById('modalPreviewTableBody');
       const submitBtn = document.getElementById('modalSubmitLeadsBtn');
       const submitText = document.getElementById('modalSubmitBtnText');
@@ -1321,11 +1772,11 @@
 
       if (!tbody) return;
 
-      if (parsedModalLeads.length === 0) {
+      if (!leads || leads.length === 0) {
         tbody.innerHTML = `
           <tr>
             <td colspan="4" class="px-4 py-8 text-center text-slate-500 text-xs">
-              Paste phone numbers in column 1 to see live recipient previews here.
+              Upload a CSV file or paste phone numbers to see live recipient previews here.
             </td>
           </tr>
         `;
@@ -1334,17 +1785,21 @@
         if (countBadge) countBadge.innerText = `0 valid leads detected`;
       } else {
         if (submitBtn) submitBtn.disabled = false;
-        if (submitText) submitText.innerText = `Queue ${parsedModalLeads.length} Leads to Business #${currentModalAccountId}`;
-        if (countBadge) countBadge.innerText = `${parsedModalLeads.length} valid lead${parsedModalLeads.length === 1 ? '' : 's'} ready`;
+        if (submitText) submitText.innerText = `Queue ${leads.length} Leads to Business #${currentModalAccountId}`;
+        if (countBadge) countBadge.innerText = `${leads.length} valid lead${leads.length === 1 ? '' : 's'} ready`;
 
-        tbody.innerHTML = parsedModalLeads.map((item, idx) => {
+        tbody.innerHTML = leads.map((item, idx) => {
+          const paragraphs = item.previewMessage ? item.previewMessage.split(/\n\s*\n/).filter(p => p.trim().length > 0) : [];
+          const paraBadge = paragraphs.length > 1 ? `<span class="inline-block text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono mb-1">📄 ${paragraphs.length} paragraphs</span>` : '';
+
           return `
             <tr class="hover:bg-slate-900/60 transition">
-              <td class="px-3 py-2 text-center font-mono text-slate-500 text-[11px]">${idx + 1}</td>
-              <td class="px-3 py-2 font-mono text-white font-semibold text-xs whitespace-nowrap">+${item.phone}</td>
-              <td class="px-3 py-2 text-slate-300 text-xs">${item.name ? escapeHtml(item.name) : '<span class="text-slate-600 italic">None</span>'}</td>
-              <td class="px-3 py-2 text-xs text-slate-200">
-                <div class="rounded-lg p-2 font-sans whitespace-pre-wrap ${item.customMessage ? 'border border-amber-500/30 bg-amber-950/20 text-amber-100' : 'bg-slate-900 border border-slate-800 text-slate-200'}">
+              <td class="px-3 py-2 text-center font-mono text-slate-500 text-[11px] align-top">${idx + 1}</td>
+              <td class="px-3 py-2 font-mono text-white font-semibold text-xs whitespace-nowrap align-top">+${item.phone}</td>
+              <td class="px-3 py-2 text-slate-300 text-xs align-top">${item.name ? escapeHtml(item.name) : '<span class="text-slate-600 italic">None</span>'}</td>
+              <td class="px-3 py-2 text-xs text-slate-200 align-top">
+                <div class="rounded-lg p-2.5 font-sans whitespace-pre-wrap leading-relaxed max-h-36 overflow-y-auto ${item.customMessage ? 'border border-amber-500/30 bg-amber-950/20 text-amber-100' : 'bg-slate-900 border border-slate-800 text-slate-200'}">
+                  ${paraBadge}
                   ${escapeHtml(item.previewMessage)}
                 </div>
               </td>
@@ -1370,10 +1825,21 @@
       if (phonesInput) phonesInput.value = '';
       if (namesInput) namesInput.value = '';
       if (messagesInput) messagesInput.value = '';
-      onModalInputsChanged();
+
+      loadedCsvRows = [];
+      loadedCsvDetected = null;
+      parsedModalLeads = [];
+
+      const mapper = document.getElementById('csvFileMapperCard');
+      if (mapper) mapper.classList.add('hidden');
+      const notice = document.getElementById('csvNoFileNotice');
+      if (notice) notice.classList.remove('hidden');
+
+      renderPreviewTable([]);
+      if (currentInputMethod === 'manual') onModalInputsChanged();
     }
 
-    // Handle CSV upload inside modal
+    // Handle CSV upload button inside modal
     function handleModalCsvUpload(event) {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -1381,46 +1847,7 @@
       const reader = new FileReader();
       reader.onload = (e) => {
         const text = e.target.result;
-        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
-        if (lines.length === 0) return;
-
-        const phones = [];
-        const names = [];
-        const messages = [];
-
-        // Check if line 0 is a header row
-        const firstLineCols = lines[0].split(/[\t,]/).map(c => c.trim().toLowerCase());
-        const hasHeader = firstLineCols.some(c => c.includes('phone') || c.includes('number') || c.includes('name') || c.includes('msg') || c.includes('message'));
-        const startIdx = hasHeader ? 1 : 0;
-
-        for (let i = startIdx; i < lines.length; i++) {
-          const row = lines[i].split(/[\t,]/);
-          const rawPhone = row[0] || '';
-          const rawName = row[1] || '';
-          const rawMsg = row.slice(2).join(', ').trim();
-
-          const cleanP = cleanDigits(rawPhone);
-          if (cleanP.length >= 7) {
-            phones.push('+' + cleanP);
-            names.push(rawName.trim());
-            if (rawMsg) messages.push(rawMsg);
-          }
-        }
-
-        document.getElementById('modalPhonesInput').value = phones.join('\n');
-        document.getElementById('modalNamesInput').value = names.join('\n');
-        if (messages.length > 0) {
-          document.getElementById('modalMessagesInput').value = messages.join('\n');
-          setLeadDeliveryMode('custom');
-          const customRadio = document.querySelector('input[name="leadDeliveryMode"][value="custom"]');
-          if (customRadio) customRadio.checked = true;
-        } else {
-          setLeadDeliveryMode('template');
-          const templateRadio = document.querySelector('input[name="leadDeliveryMode"][value="template"]');
-          if (templateRadio) templateRadio.checked = true;
-        }
-
-        onModalInputsChanged();
+        processCsvFileContent(file.name, text, currentModalAccountId);
         event.target.value = '';
       };
       reader.readAsText(file);

@@ -1,5 +1,6 @@
 const config = require('./config');
 const database = require('./database');
+const { parseCsv, detectCsvColumns, rowsToLeads } = require('./csvParser');
 
 function cleanPhoneNumber(phone) {
   if (!phone) return '';
@@ -7,10 +8,10 @@ function cleanPhoneNumber(phone) {
 }
 
 /**
- * Parses daily lead list in "Phone, Name" format
- * Supports comma, tab, semicolon, or space separation
+ * Parses daily lead list from array, raw CSV, or TSV string.
+ * Supports multi-line quoted fields, multi-paragraph custom messages, and custom column mapping.
  */
-function parseDailyLeadList(rawInput) {
+function parseDailyLeadList(rawInput, options = {}) {
   if (!rawInput) return [];
   if (Array.isArray(rawInput)) {
     return rawInput
@@ -25,67 +26,26 @@ function parseDailyLeadList(rawInput) {
 
   if (typeof rawInput !== 'string') return [];
 
-  const lines = rawInput.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  if (lines.length === 0) return [];
+  const rows = parseCsv(rawInput);
+  if (rows.length === 0) return [];
 
-  const parsed = [];
-  const seen = new Set();
+  const detected = detectCsvColumns(rows);
+  const phoneCol = options.phoneCol !== undefined && options.phoneCol !== null && options.phoneCol !== '' ? parseInt(options.phoneCol, 10) : detected.phoneCol;
+  const nameCol = options.nameCol !== undefined && options.nameCol !== null && options.nameCol !== '' ? parseInt(options.nameCol, 10) : detected.nameCol;
+  const messageCol = options.messageCol !== undefined && options.messageCol !== null && options.messageCol !== '' ? parseInt(options.messageCol, 10) : detected.messageCol;
+  const hasHeader = options.hasHeader !== undefined ? Boolean(options.hasHeader) : detected.hasHeader;
 
-  let startIdx = 0;
-  let phoneCol = 0;
-  let nameCol = 1;
+  // Fallback for simple 2 or 3-column lines where phoneCol could be 0
+  const effectivePhoneCol = phoneCol >= 0 ? phoneCol : 0;
+  const effectiveNameCol = nameCol >= 0 ? nameCol : (rows[0].length > 1 ? 1 : -1);
+  const effectiveMsgCol = messageCol >= 0 ? messageCol : (rows[0].length > 2 ? 2 : -1);
 
-  // Header detection
-  const firstLineCols = lines[0].split(/[,\t;|]/).map((c) => c.trim().replace(/^["']|["']$/g, ''));
-  const col0Digits = cleanPhoneNumber(firstLineCols[0]);
-  const col1Digits = firstLineCols.length > 1 ? cleanPhoneNumber(firstLineCols[1]) : '';
-
-  if (col0Digits.length < 7 && col1Digits.length < 7) {
-    const lowerCols = firstLineCols.map((c) => c.toLowerCase());
-    if (lowerCols.some((c) => c.includes('phone') || c.includes('num') || c.includes('mobile') || c.includes('name') || c.includes('contact'))) {
-      startIdx = 1;
-      lowerCols.forEach((c, idx) => {
-        if (c.includes('phone') || c.includes('num') || c.includes('mobile')) phoneCol = idx;
-        if (c.includes('name') || c.includes('contact')) nameCol = idx;
-      });
-    }
-  }
-
-  for (let i = startIdx; i < lines.length; i++) {
-    const cols = lines[i].split(/[,\t;|]/).map((c) => c.trim().replace(/^["']|["']$/g, ''));
-    if (cols.length === 0) continue;
-
-    let rawPhone = '';
-    let name = '';
-
-    if (cols.length === 1) {
-      const parts = cols[0].split(/\s+/);
-      rawPhone = parts[0];
-      name = parts.slice(1).join(' ');
-    } else {
-      rawPhone = cols[phoneCol] || cols[0];
-      name = cols[nameCol] || (phoneCol === 0 ? cols[1] : cols[0]) || '';
-    }
-
-    let customMessage = '';
-    if (cols.length >= 3) {
-      customMessage = cols.slice(2).join(', ').trim();
-    }
-
-    const cleanPhone = cleanPhoneNumber(rawPhone);
-    if (cleanPhone.length >= 7 && cleanPhone.length <= 16) {
-      if (!seen.has(cleanPhone)) {
-        seen.add(cleanPhone);
-        parsed.push({
-          phone: cleanPhone,
-          name: name.trim(),
-          customMessage: customMessage || null,
-        });
-      }
-    }
-  }
-
-  return parsed;
+  return rowsToLeads(rows, {
+    phoneCol: effectivePhoneCol,
+    nameCol: effectiveNameCol,
+    messageCol: effectiveMsgCol,
+    hasHeader,
+  });
 }
 
 /**
@@ -226,8 +186,8 @@ class OutreachManager {
   /**
    * Upload / Add daily lead list for a specific connected number
    */
-  async addDailyLeads(accountId, rawLeadsInput) {
-    const leads = parseDailyLeadList(rawLeadsInput);
+  async addDailyLeads(accountId, rawLeadsInput, options = {}) {
+    const leads = parseDailyLeadList(rawLeadsInput, options);
     if (leads.length === 0) {
       throw new Error('No valid phone numbers found in the provided lead list.');
     }

@@ -147,6 +147,39 @@ invalid-phone, Bob
   await database.clearPendingOutreachLeads(3);
   console.log('  ✅ Custom messages per lead are parsed, persisted, and retrieved correctly');
 
+  // Test 7: Multi-paragraph CSV parsing with custom column mapping
+  console.log('Test 7: Multi-Paragraph CSV Parsing & Column Mapping (SA Solar test)');
+  const sampleMultiParagraphCsv = `
+40,4.7,75 Progress Rd,Roodepoort,,ZA,,"27685725825, Atlas Battery Roodepoort","Hello, I found Atlas Battery Roodepoort (Roodepoort) on Google Maps and saw that you don't have a website listed yet.
+
+I'm a web developer and digital marketer. I create clean websites that showcase your work and make it easy to ask for quotes.
+
+A solid website paired with targeted Facebook & Instagram ads can really boost your daily inquiries. Mind if I share a quick demo?",+27 68 572 5825,Atlas Battery Roodepoort,Car battery store
+3943,3.7,279 Inanda Rd,Durban,,ZA,,"27652557011, Bright City Lights","Hey, I was browsing businesses around Durban on Google Maps and noticed you don't have a website up yet.
+
+I help service businesses grow online with modern websites.
+
+Would you be interested in seeing a quick mockup?",+27 65 255 7011,Bright City Lights,Lighting store
+`.trim();
+
+  const saLeads = parseDailyLeadList(sampleMultiParagraphCsv, {
+    phoneCol: 9,
+    nameCol: 10,
+    messageCol: 8,
+    hasHeader: false,
+  });
+
+  assert.strictEqual(saLeads.length, 2, 'Should parse 2 leads without splitting on multiline paragraphs');
+  assert.strictEqual(saLeads[0].phone, '27685725825');
+  assert.strictEqual(saLeads[0].name, 'Atlas Battery Roodepoort');
+  assert(saLeads[0].customMessage.includes('clean websites'));
+  assert(saLeads[0].customMessage.includes('\n\n'), 'Should preserve multiline paragraph breaks');
+
+  assert.strictEqual(saLeads[1].phone, '27652557011');
+  assert.strictEqual(saLeads[1].name, 'Bright City Lights');
+  assert(saLeads[1].customMessage.includes('Durban on Google Maps'));
+  console.log('  ✅ Multi-paragraph messages inside quoted fields are parsed cleanly with all paragraphs preserved');
+
   console.log('\n🎉 ALL DEDICATED OUTREACH TESTS PASSED!\n');
   process.exit(0);
 }
