@@ -6,6 +6,7 @@ const {
   default: makeWASocket,
   useMultiFileAuthState,
   DisconnectReason,
+  fetchLatestWaWebVersion,
   fetchLatestBaileysVersion,
   Browsers,
 } = require('@whiskeysockets/baileys');
@@ -65,7 +66,19 @@ class WhatsAppManager {
     }
 
     const { state, saveCreds } = await useMultiFileAuthState(sessionPath);
-    const { version } = await fetchLatestBaileysVersion();
+    let version;
+    try {
+      const waWebInfo = await fetchLatestWaWebVersion();
+      if (Array.isArray(waWebInfo?.version) && waWebInfo.version.length === 3) {
+        version = waWebInfo.version;
+      }
+    } catch (err) {
+      console.warn(`⚠️ [Business #${accountId}] fetchLatestWaWebVersion failed, falling back:`, err.message);
+    }
+    if (!version) {
+      const fallbackInfo = await fetchLatestBaileysVersion();
+      version = fallbackInfo.version;
+    }
 
     const sock = makeWASocket({
       version,
